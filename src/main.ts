@@ -56,7 +56,11 @@ async function main() {
       } else if (args.event) {
         if (args.event === "print_ticket") {
           console.log("Event with name : " + JSON.stringify(args));
-          await printerManager.printCommandsLines(args.data.deviceId, args.data.commands);
+          if (!args.data || args.data.deviceId === null || args.data.deviceId === undefined || args.data.deviceId === "") {
+            console.warn("print_ticket ignorado: deviceId es nulo o vacío.");
+          } else {
+            await printerManager.printCommandsLines(args.data.deviceId, args.data.commands);
+          }
         }
         if (args.event === "close_app") {
           windowManager.closeWindow()
