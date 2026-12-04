@@ -46,28 +46,32 @@ async function main() {
     }
 
     ipcMain.on("EXPRESS", async (event, args) => {
-      if (args === "socket_connected") {
-        console.log("Event with name : " + JSON.stringify(args));
-        setTimeout(() => {
-          usbManager.checkPrinterStatus()
-        }, 1000, this)
-      } else if (args.event) {
-        if (args.event === "print_ticket") {
+      try {
+        if (args === "socket_connected") {
           console.log("Event with name : " + JSON.stringify(args));
-          await printerManager.printCommandsLines(args.data.deviceId, args.data.commands);
+          setTimeout(() => {
+            usbManager.checkPrinterStatus()
+          }, 1000, this)
+        } else if (args.event) {
+          if (args.event === "print_ticket") {
+            console.log("Event with name : " + JSON.stringify(args));
+            await printerManager.printCommandsLines(args.data.deviceId, args.data.commands);
+          }
+          if (args.event === "close_app") {
+            windowManager.closeWindow()
+            app.quit();
+          }
+          if (args.event === "open_drawer") {
+            await printerManager.openDrawer();
+          }
+          if (args.event === "ticket_changed") {
+            windowManager.sendToMainClientWindows(args);
+          }
+        } else {
+          console.log("Event: " + JSON.stringify(args));
         }
-        if (args.event === "close_app") {
-          windowManager.closeWindow()
-          app.quit();
-        }
-        if (args.event === "open_drawer") {
-          await printerManager.openDrawer();
-        }
-        if (args.event === "ticket_changed") {
-          windowManager.sendToMainClientWindows(args);
-        }
-      } else {
-        console.log("Event: " + JSON.stringify(args));
+      } catch (error) {
+        console.error("Error handling EXPRESS event:", error);
       }
     });
 

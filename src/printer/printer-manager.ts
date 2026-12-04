@@ -40,6 +40,14 @@ class PrinterManager {
         }
     }
 
+    private safeCloseDevice(device: Device): void {
+        try {
+            device.close();
+        } catch (error) {
+            console.error('Error closing device:', error);
+        }
+    }
+
     public getPrinterById(deviceId: string): PrinterModel {
         return this.serverConfig.printers.find(value => value.id === deviceId);
     }
@@ -76,7 +84,11 @@ class PrinterManager {
     async openDrawer() {
         for (const key in this.connectedDevices) {
             if (Object.prototype.hasOwnProperty.call(this.connectedDevices, key)) {
-                await this.getStatusDrawerInfo(this.connectedDevices[key], true);
+                try {
+                    await this.getStatusDrawerInfo(this.connectedDevices[key], true);
+                } catch (error) {
+                    console.error("Error opening drawer:", error);
+                }
             }
         }
     }
@@ -102,11 +114,11 @@ class PrinterManager {
                     interfaceDevice.claim();
                     const outEndpoint = interfaceDevice.endpoints.find(endpoint => endpoint.direction === 'out') as usb.OutEndpoint;
                     if (!outEndpoint) {
-                        device.close();
+                        this.safeCloseDevice(device);
                         return reject('Device disconnected');
                     }
                     outEndpoint.transfer(commandBuffer, (error) => {
-                        device.close();
+                        this.safeCloseDevice(device);
                         if (error) {
                             console.error('Error send data to printer:', error);
                             return reject(error);
@@ -125,7 +137,11 @@ class PrinterManager {
     public async getStatusDrawer() {
         for (const key in this.connectedDevices) {
             if (Object.prototype.hasOwnProperty.call(this.connectedDevices, key)) {
-                await this.getStatusDrawerInfo(this.connectedDevices[key], false)
+                try {
+                    await this.getStatusDrawerInfo(this.connectedDevices[key], false)
+                } catch (error) {
+                    console.error("Error checking drawer status:", error);
+                }
             }
         }
     }
@@ -148,7 +164,7 @@ class PrinterManager {
                 const inEndpoint = interfaceDevice.endpoints.find(endpoint => endpoint.direction === 'in') as usb.InEndpoint;
 
                 if (!outEndpoint || !inEndpoint) {
-                    device.close();
+                    this.safeCloseDevice(device);
                     return reject('Endpoints not found');
                 }
                 let statusCommandBuffer = this.utils.hex2bin(deviceModel.drawerCommand.status).buffer;
@@ -157,12 +173,12 @@ class PrinterManager {
                 }
                 outEndpoint.transfer(statusCommandBuffer, (error) => {
                     if (error) {
-                        device.close();
+                        this.safeCloseDevice(device);
                         return reject('Error sending status command');
                     }
                     if (!openCode) {
                         inEndpoint.transfer(1, (error, data) => {
-                            device.close();
+                            this.safeCloseDevice(device);
 
                             if (error) {
                                 return reject('Error receiving status response');
@@ -188,6 +204,9 @@ class PrinterManager {
 
                             resolve(isDrawerClosed);
                         });
+                    } else {
+                        this.safeCloseDevice(device);
+                        resolve();
                     }
                 });
             } catch (e) {

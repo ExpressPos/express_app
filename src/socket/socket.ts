@@ -34,6 +34,9 @@ class Socket {
             //OTHER JOBS
         } else {
             this.printerManager.printCommandsLines(body.printer.deviceId, body.commands)
+                .catch((error) => {
+                    console.error("Error printing commands lines:", error);
+                });
         }
     }
     public connectSocketError(error): void {
